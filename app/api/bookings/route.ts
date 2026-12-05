@@ -5,6 +5,7 @@ import {
   weekendBookingError,
 } from "../../../lib/booking-validation";
 import {
+  DuplicateSedifexBookingError,
   createSedifexBooking,
   createSedifexBookingCheckout,
   getSedifexCheckoutReturnUrl,
@@ -165,6 +166,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof DuplicateSedifexBookingError) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: 429 });
+    }
     return NextResponse.json(
       {
         ok: false,
