@@ -292,6 +292,12 @@ async function sedifexPublicBlogGet<T>(
   }
 }
 
+export class DuplicateSedifexBookingError extends Error {
+  constructor() {
+    super("A similar booking was just submitted. Check your email for confirmation, or contact Onco-nurse on WhatsApp for a secure payment link before trying again.");
+  }
+}
+
 async function sedifexPost<T>(
   pathOrUrl: string,
   body: unknown,
@@ -329,6 +335,15 @@ async function sedifexPost<T>(
 
   if (!response.ok) {
     const text = await response.text().catch(() => "");
+    if (response.status === 429) {
+      let code: unknown;
+      try {
+        code = JSON.parse(text)?.error;
+      } catch {
+        // Preserve the existing error handling for non-JSON responses.
+      }
+      if (code === "duplicate-booking-submission") throw new DuplicateSedifexBookingError();
+    }
     throw new Error(`Sedifex POST failed: ${response.status}. ${text.slice(0, 200)}`);
   }
 

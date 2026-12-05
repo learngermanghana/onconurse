@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   isWeekendBookingDate,
   validateBookingContact,
@@ -103,6 +103,7 @@ export default function BookingForm({
   const [hasSubmissionError, setHasSubmissionError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<BookingContactErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
   const [selectedOptionKey, setSelectedOptionKey] = useState(
     initialService ? bookingOptionKey(initialService) : fallbackOptionKey
   );
@@ -149,6 +150,7 @@ export default function BookingForm({
 
   async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInFlight.current) return;
     const form = new FormData(event.currentTarget);
     const contactValidation = validateBookingContact({
       name: form.get("name"),
@@ -174,6 +176,7 @@ export default function BookingForm({
     setFieldErrors({});
     setHasSubmissionError(false);
     setStatus("Creating your booking...");
+    submissionInFlight.current = true;
     setIsSubmitting(true);
 
     try {
@@ -234,6 +237,7 @@ export default function BookingForm({
       setHasSubmissionError(true);
       setStatus("Network error. Please try again or contact Onco-nurse on WhatsApp.");
     } finally {
+      submissionInFlight.current = false;
       setIsSubmitting(false);
     }
   }
